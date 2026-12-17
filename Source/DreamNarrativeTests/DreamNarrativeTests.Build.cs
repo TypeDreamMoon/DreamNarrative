@@ -31,6 +31,7 @@ public class DreamNarrativeTests : ModuleRules
 			"DreamNarrativeStory",
 			"DreamNarrativeStage",
 			"DreamStageTypes",
+			"DreamStageCompiler",
 			"DreamStage",
 			"DreamNarrativeCompiler",
 			"DreamNarrativeGAS",
