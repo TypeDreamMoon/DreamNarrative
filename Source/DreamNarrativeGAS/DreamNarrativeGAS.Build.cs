@@ -27,6 +27,8 @@ public class DreamNarrativeGAS : ModuleRules
 		{
 			"DreamNarrativeStory",
 			"DreamNarrativeStage",
+			"DreamStageTypes",
+			"DreamStage",
 		});
 	}
 }

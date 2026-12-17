@@ -23,6 +23,7 @@ public class DreamNarrativeCompiler : ModuleRules
 			"DreamNarrativeCore",
 			// Its stage compiler hands out the Stage module's data.
 			"DreamNarrativeStage",
+			"DreamStageTypes",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
