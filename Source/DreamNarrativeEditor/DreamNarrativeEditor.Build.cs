@@ -22,6 +22,7 @@ public class DreamNarrativeEditor : ModuleRules
 			"DreamNarrativeStage",
 			"DreamStageTypes",
 			"DreamStageCompiler",
+			"DreamStageEditor",
 			"DreamNarrativeCompiler",
 		});
 

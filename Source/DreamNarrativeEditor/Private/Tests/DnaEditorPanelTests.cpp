@@ -79,7 +79,7 @@ bool FDnaEditorPanelsTest::RunTest(const FString& Parameters)
 		if (TestNotNull(TEXT("the effect"), Spawn))
 		{
 			const int32 Line = Spawn->SourceLine;
-			TestTrue(TEXT("drag it"), Timeline->MoveEntry(Line, 2.5f, 2.5f, Error));
+			TestTrue(TEXT("drag it"), DreamStage::CommitDrag(*Timeline, *Spawn, DreamStage::EDragPart::Body, 2.5f - Spawn->Start, Error));
 			TArray<FString> Old, New;
 			Before.ParseIntoArrayLines(Old, false);
 			Timeline->GetText().ParseIntoArrayLines(New, false);
@@ -136,6 +136,11 @@ bool FDnaEditorPanelsTest::RunTest(const FString& Parameters)
 			TestEqual(TEXT("turned to the watcher"), Walker->GetActorRotation().Yaw, 90.0, 0.05);
 			Walk->Scrub(0.25f);
 			TestEqual(TEXT("scrubbing back walks it back"), Walker->GetActorLocation().X, 500.0 * FMath::InterpEaseInOut(0.f, 1.f, 0.25f, 2.f), 0.01);
+			DreamStage::FViewportPreview Other;
+			Other.SetEnabled(true);
+			TestTrue(TEXT("A second preview returns the first actor before sampling"), Walker->GetActorLocation().IsNearlyZero(0.01));
+			Walk->SetPreviewInViewport(true);
+			TestFalse(TEXT("Only one preview owns the viewport"), Other.IsEnabled());
 			Walk->SetPreviewInViewport(false);
 			TestTrue(TEXT("the preview's end puts it back"), Walker->GetActorLocation().IsNearlyZero(0.01) && FMath::IsNearlyZero(Walker->GetActorRotation().Yaw, 0.01));
 		}
