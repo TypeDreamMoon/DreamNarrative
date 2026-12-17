@@ -19,6 +19,7 @@ public class DreamNarrativeCore : ModuleRules
 			"Engine",
 			"GameplayTags",
 			"DeveloperSettings",
+			"DreamStageTypes",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

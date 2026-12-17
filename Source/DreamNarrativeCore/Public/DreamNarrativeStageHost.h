@@ -8,27 +8,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "DreamNarrativeStageHost.generated.h"
-
-/** Why a stage stopped playing. */
-UENUM(BlueprintType)
-enum class EDnaStageEnd : uint8
-{
-	/** It ran to its end. */
-	Finished,
-	/** The game, the story or a tool stopped it. */
-	Stopped,
-	/** Another stage started on the same director. */
-	Replaced,
-	/** The pawn it was playing for died or was let go. */
-	Death,
-	/** The world it played in went away: a level change. */
-	LevelChange,
-	/** The actor it played on was destroyed. */
-	OwnerGone,
-	/** The watchdog ended it: it ran far past its end, or its director stopped ticking. */
-	Watchdog,
-};
+#include "DreamStageData.h"
 
 /** What the story asks of a stage. */
 struct FDnaStageRequest

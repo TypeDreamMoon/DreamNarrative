@@ -52,6 +52,7 @@
 		}
 	],
 	"Plugins": [
+		{ "Name": "DreamStage", "Enabled": true },
 		{
 			"Name": "GameplayAbilities",
 			"Enabled": true,

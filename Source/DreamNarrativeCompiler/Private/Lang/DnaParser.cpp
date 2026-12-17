@@ -1,6 +1,7 @@
 // Copyright DreamMoon. All Rights Reserved.
 
 #include "Lang/DnaParser.h"
+#include "DreamStageCompiler.h"
 #include "DreamNarrativeExpression.h"
 #include "Misc/FileHelper.h"
 
@@ -57,8 +58,7 @@ namespace UE::DreamNarrative::Lang
 
 		bool IsTrackName(const FString& Word)
 		{
-			return Word == TEXT("camera") || Word == TEXT("light") || Word == TEXT("mask") || Word == TEXT("vfx")
-				|| Word == TEXT("ui") || Word == TEXT("anim") || Word == TEXT("game") || Word == TEXT("sequence") || Word == TEXT("audio") || Word == TEXT("blocking");
+			return ::DreamStage::IsBuiltinTrack(Word);
 		}
 
 		bool IsDeclarationWord(const FString& Word)

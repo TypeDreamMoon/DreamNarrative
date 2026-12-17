@@ -23,7 +23,7 @@ Version 0.1.0, beta. In place and covered by the automated suite (`Tools/dnc.ps1
 - **The language** — facts, characters, dialogue with choices and conditions, channels that talk side by side,
   events with parameters, quests, chapters with checkpoints and new playthroughs, archives, stages, and `test` /
   `explore` blocks — with a validator whose every diagnostic is documented in the [diagnostic reference](Docs/diagnostics/reference.md).
-- **The runtime** — the ledger with its save scopes, dialogue runners, quests, chapters; the stage director with
+- **The runtime** — the ledger with its save scopes, dialogue runners, quests, chapters; the DreamStage director with
   transactional restore, a watchdog, and camera, light, mask, effect, HUD, animation, game-time and level
   sequence tracks; the Gameplay Ability System bridge both ways and an ability task that plays a stage.
 - **The editor** — the story view (edits write back to the source), the stage timeline, the runtime debugger,
@@ -42,14 +42,25 @@ the documentation site publishes them.
 |---|---|---|
 | `DreamNarrativeCore` | Runtime | The fact ledger, the expression language, the event bus, the stage host interface |
 | `DreamNarrativeStory` | Runtime | Dialogue, channels, quests, chapters, archives |
-| `DreamNarrativeStage` | Runtime | The stage director, its transactional restore and watchdog |
+| `DreamNarrativeStage` | Runtime | Adapter for DreamStage, script lookup, line timing and channel notifications |
 | `DreamNarrativeGAS` | Runtime | Optional bridge to the Gameplay Ability System |
-| `DreamNarrativeCompiler` | UncookedOnly | Lexer, parser, validator, generator, source printer, edit session, commandlet |
+| `DreamNarrativeCompiler` | UncookedOnly | Narrative parser, validator, generator, source printer, edit session and commandlet |
 | `DreamNarrativeEditor` | Editor | Story view, stage timeline, runtime debugger, importers, source watcher |
 | `DreamNarrativeTests` | UncookedOnly | The automated tests and their fixtures |
 
-Story and Stage meet in exactly one place: the story asks the ledger's stage host for a stage by name. Either
-can be enabled without the other.
+Install the **DreamStage** plugin alongside DreamNarrative and rebuild the editor target. The new dependency
+is declared in the descriptor. Existing inline stage blocks, dialogue attachments and GAS ability tasks
+remain in DreamNarrative. Keep the plugin config when distributing it so that old reflected type paths
+resolve after the move.
+
+**Tools → Narrative Stage Timeline** edits the existing stage blocks in your narrative sources. It shares
+the stage compiler, timeline surface and viewport preview with **Tools → Dream Stage Timeline**, which
+edits a single standalone .stage file. Keep dialogue attachments and localized text in the narrative
+source. The standalone asset builder requires resolved cue assets. Narrative retains its original warning
+and late lookup policy for missing assets.
+
+For skill feedback independent of story channels, use the standalone director in DreamStage.
+The narrative director remains the entry point for script names, project settings and channel pauses.
 
 ## Engine
 

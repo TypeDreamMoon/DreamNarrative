@@ -12,6 +12,7 @@
 #include "Lang/DnaLexer.h"
 #include "Lang/DnaProject.h"
 #include "Lang/DnaStageCompiler.h"
+#include "DreamStageAssets.h"
 #include "Lang/DnaVoice.h"
 #include "Misc/FileHelper.h"
 #include "Sound/SoundBase.h"
@@ -42,121 +43,6 @@ namespace UE::DreamNarrative::Lang
 
 	namespace
 	{
-		/** The class of a stage verb's asset, as the asset registry names it; none for a verb without one. */
-		FTopLevelAssetPath StageAssetClass(EDnaStageVerb Verb)
-		{
-			switch (Verb)
-			{
-			case EDnaStageVerb::Montage: return FTopLevelAssetPath(TEXT("/Script/Engine"), TEXT("AnimMontage"));
-			case EDnaStageVerb::Spawn: return FTopLevelAssetPath(TEXT("/Script/Niagara"), TEXT("NiagaraSystem"));
-			case EDnaStageVerb::PlaySequence: return FTopLevelAssetPath(TEXT("/Script/LevelSequence"), TEXT("LevelSequence"));
-			case EDnaStageVerb::Sound:
-			case EDnaStageVerb::Music: return FTopLevelAssetPath(TEXT("/Script/Engine"), TEXT("SoundBase"));
-			case EDnaStageVerb::Shake: return FTopLevelAssetPath(TEXT("/Script/Engine"), TEXT("Blueprint"));
-			default: return FTopLevelAssetPath();
-			}
-		}
-
-		/**
-		 * Before a search: a commandlet (a build, a cook) discovers no assets by itself, and an editor may
-		 * still be discovering them in the background. Directory is scanned now, once.
-		 */
-		void ScanForSearch(IAssetRegistry& Registry, const FString& Directory)
-		{
-			if (!IsRunningCommandlet() && !Registry.IsLoadingAssets())
-			{
-				return;
-			}
-			static TSet<FString> Scanned;
-			bool bAlready = false;
-			Scanned.Add(Directory, &bAlready);
-			if (!bAlready)
-			{
-				Registry.ScanPathsSynchronous({ Directory }, /*bForceRescan=*/false);
-			}
-		}
-
-		/** The assets answering to NameOrPath, of Class or a class under it: a content path directly, a bare name anywhere under Roots. */
-		TArray<FAssetData> FindDnaAssets(const FString& NameOrPath, const FTopLevelAssetPath& Class, const TArray<FString>& Roots)
-		{
-			TArray<FAssetData> Found;
-			IAssetRegistry* Registry = IAssetRegistry::Get();
-			if (!Registry || NameOrPath.IsEmpty() || !Class.IsValid())
-			{
-				return Found;
-			}
-			const UClass* ClassObject = FindObject<UClass>(Class);
-			auto IsWanted = [ClassObject, &Class](const FAssetData& Asset)
-			{
-				return ClassObject ? Asset.IsInstanceOf(ClassObject) : Asset.AssetClassPath == Class;
-			};
-			if (NameOrPath.StartsWith(TEXT("/")))
-			{
-				FString Path = NameOrPath;
-				if (!Path.Contains(TEXT(".")))
-				{
-					Path += TEXT(".") + FPackageName::GetShortName(Path);
-				}
-				ScanForSearch(*Registry, FPackageName::GetLongPackagePath(Path));
-				const FAssetData Asset = Registry->GetAssetByObjectPath(FSoftObjectPath(Path));
-				if (Asset.IsValid() && IsWanted(Asset)) { Found.Add(Asset); }
-				return Found;
-			}
-			const FName Wanted(*NameOrPath);
-			for (const FString& Root : Roots)
-			{
-				ScanForSearch(*Registry, Root);
-				FARFilter Filter;
-				Filter.PackagePaths.Add(FName(*Root));
-				Filter.bRecursivePaths = true;
-				Filter.ClassPaths.Add(Class);
-				Filter.bRecursiveClasses = true;
-				TArray<FAssetData> Assets;
-				Registry->GetAssets(Filter, Assets);
-				for (const FAssetData& Asset : Assets)
-				{
-					if (Asset.AssetName == Wanted) { Found.AddUnique(Asset); }
-				}
-			}
-			return Found;
-		}
-
-		/**
-		 * Finds a stage entry's asset now, so the script names it by path: a cook takes it along, and a
-		 * playing stage loads it without searching. A bare name is looked for under the stage asset roots;
-		 * one not found stays as written and is looked for again when the stage plays.
-		 */
-		void ResolveStageAsset(FDnaStageEntry& Entry, const FString& Stage, bool bReport, TArray<FSoftObjectPath>& OutReferences, FDnaDiagnosticSink& Diagnostics)
-		{
-			const FTopLevelAssetPath Class = StageAssetClass(Entry.Verb);
-			// A native class (`/Script/...`) is no asset to find or cook.
-			if (!Class.IsValid() || Entry.Asset.IsEmpty() || Entry.Asset.StartsWith(TEXT("/Script/")))
-			{
-				return;
-			}
-			const TArray<FAssetData> Found = FindDnaAssets(Entry.Asset, Class, UDreamNarrativeSettings::Get()->StageAssetRoots);
-			FDnaSpan Span;
-			Span.Line = FMath::Max(1, Entry.SourceLine);
-			if (Found.Num() == 0)
-			{
-				if (bReport)
-				{
-					Diagnostics.Warning(TEXT("DNS6001"), Span, FText::Format(LOCTEXT("StageAssetMissing",
-						"Stage {0} plays '{1}', which no asset of type {2} answers to under the stage asset roots; a cook will not take it along"),
-						FText::FromString(Stage), FText::FromString(Entry.Asset), FText::FromString(Class.GetAssetName().ToString())));
-				}
-				return;
-			}
-			if (Found.Num() > 1 && bReport)
-			{
-				Diagnostics.Warning(TEXT("DNS6002"), Span, FText::Format(LOCTEXT("StageAssetAmbiguous",
-					"Stage {0} plays '{1}', a name {2} assets answer to; it plays {3}. Write the path to choose"),
-					FText::FromString(Stage), FText::FromString(Entry.Asset), FText::AsNumber(Found.Num()), FText::FromString(Found[0].GetObjectPathString())));
-			}
-			Entry.Asset = Found[0].GetObjectPathString();
-			OutReferences.AddUnique(Found[0].GetSoftObjectPath());
-		}
-
 		/** The voice tables of one generation, and which line ids the program has. */
 		struct FVoiceContext
 		{
@@ -211,7 +97,7 @@ namespace UE::DreamNarrative::Lang
 					{
 						continue;
 					}
-					const TArray<FAssetData> Found = Wanted.IsEmpty() ? TArray<FAssetData>() : FindDnaAssets(Wanted, SoundClass, { Root, Settings->DefaultVoiceRoot });
+					const TArray<FAssetData> Found = Wanted.IsEmpty() ? TArray<FAssetData>() : ::DreamStage::FindAssets(Wanted, SoundClass, { Root, Settings->DefaultVoiceRoot });
 					if (Found.Num() == 0)
 					{
 						FDnaSpan Span;
@@ -1206,7 +1092,7 @@ namespace UE::DreamNarrative::Lang
 							Text.Context.Emplace(TEXT("stage"), Info->Name);
 							Entry.Text = Loc.Make(MoveTemp(Text));
 						}
-						ResolveStageAsset(Entry, Info->Name, !Options.bTransient, Script->AssetReferences, Diagnostics);
+						::DreamStage::ResolveStageAsset(Entry, Info->Name, UDreamNarrativeSettings::Get()->StageAssetRoots, !Options.bTransient, Script->AssetReferences, Diagnostics);
 					}
 				}
 				Script->Sections.Add(Section);

@@ -7,6 +7,7 @@
 #include "DreamNarrativeScript.h"
 #include "DreamNarrativeStageData.h"
 #include "DreamNarrativeStagePose.h"
+#include "DreamStageCompiler.h"
 #include "Fixtures/DnaTestWorld.h"
 #include "Internationalization/TextNamespaceUtil.h"
 
@@ -36,6 +37,32 @@ namespace UE::DreamNarrative::Tests::StageTests
 		Entry.Over = Over;
 		return Entry;
 	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnaStageSharedCompilerTest, "DreamNarrative.Stage.StandaloneParity", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+
+bool FDnaStageSharedCompilerTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamNarrative::Tests;
+	const FString Text = TEXT("stage 对峙\n  duration 3s\n  shots\n    远景 local (100, -200, 50) of 甲 look 乙 fov 40\n")
+		TEXT("  camera\n    0.0s blend from game 0.2s\n    1.0s cut -> 远景\n  mask\n    0.9s..1.1s distort strength 0.7\n")
+		TEXT("  light\n    0.4s ramp dark 0.3s to 0.45\n  game\n    1.0s..1.1s hitstop 0.25x\n")
+		TEXT("  restore\n    light restore 0.4s\n    camera blend back 0.35s\n");
+	FDnaTestWorld World(*this);
+	if (!World.CompileText(Text)) { return false; }
+	const FDnaStageData* Inline = StageTests::FindStage(World, TEXT("对峙"));
+	if (!TestNotNull(TEXT("Narrative compiled stage"), Inline)) { return false; }
+	DreamStage::FStageBuild Independent;
+	DreamStage::Syntax::FDnaDiagnosticSink Sink;
+	if (!TestTrue(TEXT("Standalone stage compiled"), DreamStage::CompileText({ TEXT("Duel.stage"), Text }, Independent, Sink))) { return false; }
+	TestTrue(TEXT("Equal timing, tracks, shots, restore commands and source lines"),
+		FDnaStageData::StaticStruct()->CompareScriptStruct(Inline, &Independent.Performance, 0));
+	for (float At : { 0.f, 0.5f, 1.f, 1.05f, 3.f, 3.5f })
+	{
+		TestTrue(TEXT("Preview pose matches at each sample"), DreamNarrative::SampleDnaStage(*Inline, At)
+			.NearlyEquals(DreamStage::SampleDnaStage(Independent.Performance, At)));
+	}
+	return !HasAnyErrors();
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnaStageCompileTest, "DreamNarrative.Stage.Compile", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
