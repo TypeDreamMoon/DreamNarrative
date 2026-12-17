@@ -206,10 +206,10 @@ void UDreamNarrativeStageSubsystem::StopStage(uint64 Ticket)
 		return;
 	}
 	UDreamNarrativeStageDirector* Director = Play->Director.Get();
-	if (Director && Play->PlayNumber != 0 && Director->GetPlayNumber() == Play->PlayNumber)
+	if (Director)
 	{
 		// The director's end comes back through HandleDirectorEnded.
-		Director->Stop(EDnaStageEnd::Stopped);
+		Director->StopPlay(Play->PlayNumber);
 	}
 	Finish(Ticket, EDnaStageEnd::Stopped);
 }
@@ -226,9 +226,9 @@ void UDreamNarrativeStageSubsystem::StopAllStages(EDnaStageEnd Reason)
 			continue;
 		}
 		UDreamNarrativeStageDirector* Director = Play->Director.Get();
-		if (Director && Play->PlayNumber != 0 && Director->GetPlayNumber() == Play->PlayNumber)
+		if (Director)
 		{
-			Director->Stop(Reason);
+			Director->StopPlay(Play->PlayNumber, Reason);
 		}
 		Finish(Ticket, Reason);
 	}

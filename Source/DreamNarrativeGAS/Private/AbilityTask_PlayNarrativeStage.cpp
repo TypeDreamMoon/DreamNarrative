@@ -45,7 +45,7 @@ void UAbilityTask_PlayNarrativeStage::Activate()
 	bStarting = false;
 	if (bDestroyed)
 	{
-		if (PlayNumber != 0 && OnAvatar->GetPlayNumber() == PlayNumber) { OnAvatar->Stop(); }
+		OnAvatar->StopPlay(PlayNumber);
 		PlayNumber = 0;
 		StartupEnds.Reset();
 		return;
@@ -94,10 +94,7 @@ void UAbilityTask_PlayNarrativeStage::OnDestroy(bool bInOwnerFinished)
 	{
 		OnAvatar->OnPlayEnded.Remove(EndedHandle);
 		// The ability is over before its stage: the stage goes with it.
-		if (PlayNumber != 0 && OnAvatar->GetPlayNumber() == PlayNumber)
-		{
-			OnAvatar->Stop(EDnaStageEnd::Stopped);
-		}
+		OnAvatar->StopPlay(PlayNumber);
 	}
 	PlayNumber = 0;
 	Super::OnDestroy(bInOwnerFinished);
