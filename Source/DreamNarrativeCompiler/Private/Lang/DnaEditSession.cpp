@@ -1,6 +1,7 @@
 // Copyright DreamMoon. All Rights Reserved.
 
 #include "Lang/DnaEditSession.h"
+#include "DreamStageEdits.h"
 #include "Lang/DnaLexer.h"
 #include "Lang/DnaParser.h"
 #include "Lang/DnaPrinter.h"
@@ -15,80 +16,7 @@ namespace UE::DreamNarrative::Lang
 {
 	namespace
 	{
-		/** A time as a stage writes it: `2.4s` (hundredths at most, one decimal at least) or `34%` / `12.5%`. */
-		FString FormatStageTime(double Value, bool bLine)
-		{
-			if (bLine)
-			{
-				const double Percent = FMath::RoundToDouble(Value * 1000.0) / 10.0;
-				const bool bWhole = FMath::IsNearlyEqual(Percent, FMath::RoundToDouble(Percent), 1e-6);
-				return (bWhole ? FString::Printf(TEXT("%d"), static_cast<int32>(FMath::RoundToDouble(Percent))) : FString::Printf(TEXT("%.1f"), Percent)) + TEXT("%");
-			}
-			FString Text = FString::Printf(TEXT("%.2f"), FMath::RoundToDouble(Value * 100.0) / 100.0);
-			if (Text.EndsWith(TEXT("0")))
-			{
-				Text.LeftChopInline(1);
-			}
-			return Text + TEXT("s");
-		}
-
-		/** Where the pieces of a stage entry's content are: its time, its verb, the span its verb takes. */
-		struct FEntryPieces
-		{
-			int32 VerbStart = INDEX_NONE;
-			int32 SpanStart = INDEX_NONE;
-			int32 SpanEnd = INDEX_NONE;
-			double Span = 0.0;
-			bool bRange = false;
-		};
-
-		/** Splits a timed entry (`1.9s..2.1s distort ...`) or, bRestore, a restore entry (`camera blend back 0.3s`). */
-		bool SplitEntry(const FString& Content, bool bLine, bool bRestore, FEntryPieces& Out)
-		{
-			TArray<FDnaToken> Tokens;
-			FDnaDiagnosticSink Scratch;
-			TokenizeDnaSegment(FDnaSourceText(TEXT("entry"), Content), 0, Content.Len(), Tokens, Scratch);
-			int32 Index = 1;
-			if (!bRestore && Tokens.IsValidIndex(1) && Tokens[1].Is(EDnaTokenKind::DotDot))
-			{
-				Out.bRange = true;
-				Index = 3;
-			}
-			if (!Tokens.IsValidIndex(Index) || Tokens[Index].Is(EDnaTokenKind::EndOfInput))
-			{
-				return false;
-			}
-			Out.VerbStart = Tokens[Index].Span.Offset;
-			for (int32 Each = Index + 1; Each < Tokens.Num(); ++Each)
-			{
-				if (Tokens[Each].Is(bLine ? EDnaTokenKind::Percent : EDnaTokenKind::Duration))
-				{
-					Out.SpanStart = Tokens[Each].Span.Offset;
-					Out.SpanEnd = Tokens[Each].Span.End();
-					Out.Span = bLine ? Tokens[Each].Real / 100.0 : Tokens[Each].Real;
-					break;
-				}
-			}
-			return true;
-		}
-
-		/** Content with its time part replaced (a timed entry), the verb kept in its column when it fits. */
-		FString WithTime(const FString& Content, const FEntryPieces& Pieces, const FString& Time)
-		{
-			const int32 Gap = FMath::Max(1, Pieces.VerbStart - Time.Len());
-			return Time + FString::ChrN(Gap, TEXT(' ')) + Content.Mid(Pieces.VerbStart);
-		}
-
-		/** Content with its span replaced, or added where the verb takes one. */
-		FString WithSpan(const FString& Content, const FEntryPieces& Pieces, const FString& Span)
-		{
-			if (Pieces.SpanStart != INDEX_NONE)
-			{
-				return Content.Left(Pieces.SpanStart) + Span + Content.Mid(Pieces.SpanEnd);
-			}
-			const bool bPush = Content.Mid(Pieces.VerbStart).StartsWith(TEXT("push"));
-			return Content.TrimEnd() + (bPush ? TEXT(" over ") : TEXT(" ")) + Span;
-		}
+		using namespace ::DreamStage::Editing;
 
 		bool IsLineStage(const FDnaLineNode& Stage)
 		{
