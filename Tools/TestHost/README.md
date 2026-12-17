@@ -16,7 +16,7 @@ Building and testing inside the working project (DevTest) costs three things:
 
 The host removes all three. Its `Plugins/DreamNarrative` is a separate **git worktree** of this
 repository with its own `Binaries/` and `Intermediate/`, so it builds and runs while DevTest's editor
-stays open; it enables nothing but DreamNarrative (whose own descriptor brings Niagara, Enhanced Input
+stays open; it enables nothing but DreamNarrative (whose own descriptor brings DreamStage, Niagara, Enhanced Input
 and Gameplay Abilities); it has no content or code of its own.
 
 ## Layout
@@ -30,6 +30,7 @@ DreamNarrativeTestHost/                    (default I:\UnrealProject_Moon\DEV_58
   Source/DreamNarrativeTestHost*.Target.cs from Template/
   Source/DreamNarrativeTestHost/           from Template/ -- an empty primary game module
   Plugins/DreamNarrative/                  a git worktree of this repository
+  Plugins/DreamStage/                      separate runtime dependency
   .dreamnarrative-testhost.json            what the host was made from
   Binaries/ Intermediate/ Saved/           created by the first build and run
 ```
@@ -38,6 +39,11 @@ The template is here, in `Tools/TestHost/Template/`, outside the plugin's `Sourc
 project that carries the plugin ever picks its `.Build.cs` or `.Target.cs` files up.
 
 ## Creating it
+
+Install DreamStage in the host as a sibling of DreamNarrative. The host creation script manages only the
+narrative worktree and the template. For the runtime dependency copy the matching DreamStage.uplugin
+and Source directory into the host under Plugins/DreamStage, leaving build products local to the host.
+Refresh those sources when changing DreamStage before running the integration tests.
 
 ```powershell
 pwsh -NoProfile -File Tools\TestHost\New-DreamNarrativeTestHost.ps1 -WhatIf   # what it would do
